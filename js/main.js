@@ -30,11 +30,11 @@ document.addEventListener('mouseleave', () => {
     mouseY = window.innerHeight / 2;
 });
 
-// Mathematical wave presets mimicking multi-channel neural streams
+// Mathematical wave presets mimicking multi-channel neural streams (Updated to Emerald Greens)
 const eegChannels = [
-    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#38BDF8', noiseFreq: 0.04, noiseAmp: 6 },  // Alpha wave
-    { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, baseSpeed: 0.07, color: '#0EA5E9', noiseFreq: 0.08, noiseAmp: 4 },  // Beta wave
-    { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#0284C7', noiseFreq: 0.15, noiseAmp: 3 }   // Gamma wave
+    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#10B981', noiseFreq: 0.04, noiseAmp: 6 },  // Emerald baseline
+    { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, baseSpeed: 0.07, color: '#34D399', noiseFreq: 0.08, noiseAmp: 4 },  // Medium emerald green
+    { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#059669', noiseFreq: 0.15, noiseAmp: 3 }   // Dark emerald green
 ];
 
 let executionTime = 0;
@@ -57,15 +57,16 @@ function animateEEGSignals() {
 
     eegChannels.forEach(channel => {
         ctx.beginPath();
-        ctx.lineWidth = 1.5;
+        
+        /* WAVE THICKNESS SET HERE */
+        ctx.lineWidth = 3.0; // Increased to 3.0px for clearer signal clarity
+        
         ctx.strokeStyle = channel.color;
 
         const midY = canvas.height * channel.yBaseOffset;
 
         for (let xPosition = 0; xPosition < canvas.width; xPosition++) {
             // Core calculations modulated by interactive multi-channel tracking scales
-            const currentSpeed = channel.baseSpeed * speedMultiplier;
-            
             const structuralSine = Math.sin(xPosition * channel.freq + executionTime);
             const randomNeuralNoise = Math.sin(xPosition * channel.noiseFreq - executionTime * 2.5) * 
                                       Math.cos(xPosition * (channel.noiseFreq * 0.4) + executionTime * 0.01);
@@ -116,17 +117,17 @@ TypewriterComponent.prototype.tick = function() {
     this.el.innerHTML = '<span class="wrap">' + this.txt + '</span>';
 
     const instance = this;
-    let executionDelay = 120 - Math.random() * 60;
+    let executionDelay = 120 - Math.random() * 60; // Natural uneven keystroke simulation
 
     if (this.isDeleting) { executionDelay /= 2.5; }
 
     if (!this.isDeleting && this.txt === fullTargetText) {
-        executionDelay = this.period;
+        executionDelay = this.period; // Pause at completion point
         this.isDeleting = true;
     } else if (this.isDeleting && this.txt === "") {
         this.isDeleting = false;
         this.loopNum++;
-        executionDelay = 400;
+        executionDelay = 400; // Recalibration break before string changes
     }
 
     setTimeout(function() { instance.tick(); }, executionDelay);
