@@ -10,18 +10,50 @@ function resizeCanvas() {
 window.addEventListener('resize', resizeCanvas);
 resizeCanvas();
 
-// Mathematical wave presets mimicking multi-channel neural streams (Alpha, Beta, Gamma)
+// Store tracking targets for mouse interaction
+let mouseX = window.innerWidth / 2;
+let mouseY = window.innerHeight / 2;
+
+// Smooth easing variables to prevent abrupt jagged wave snaps
+let smoothMouseX = window.innerWidth / 2;
+let smoothMouseY = window.innerHeight / 2;
+
+// Track the cursor movements globally
+document.addEventListener('mousemove', (e) => {
+    mouseX = e.clientX;
+    mouseY = e.clientY;
+});
+
+// Reset positioning if the user moves mouse off the viewport
+document.addEventListener('mouseleave', () => {
+    mouseX = window.innerWidth / 2;
+    mouseY = window.innerHeight / 2;
+});
+
+// Mathematical wave presets mimicking multi-channel neural streams
 const eegChannels = [
-    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, speed: 0.04, color: '#38BDF8', noiseFreq: 0.04, noiseAmp: 6 },  // Alpha wave baseline
-    { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, speed: 0.07, color: '#0EA5E9', noiseFreq: 0.08, noiseAmp: 4 },  // Beta wave signature 
-    { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, speed: 0.12, color: '#0284C7', noiseFreq: 0.15, noiseAmp: 3 }   // High freq Gamma wave
+    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#38BDF8', noiseFreq: 0.04, noiseAmp: 6 },  // Alpha wave
+    { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, baseSpeed: 0.07, color: '#0EA5E9', noiseFreq: 0.08, noiseAmp: 4 },  // Beta wave
+    { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#0284C7', noiseFreq: 0.15, noiseAmp: 3 }   // Gamma wave
 ];
 
 let executionTime = 0;
 
 function animateEEGSignals() {
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    executionTime += 0.5;
+
+    // Apply linear interpolation (lerp) for smooth wave fluid physics
+    smoothMouseX += (mouseX - smoothMouseX) * 0.08;
+    smoothMouseY += (mouseY - smoothMouseY) * 0.08;
+
+    // Calculate structural modifiers based on cursor ratios
+    // Vertical movement changes amplitude scale (0.3x to 2.5x)
+    const amplitudeMultiplier = 0.3 + ((1 - (smoothMouseY / canvas.height)) * 2.2);
+    // Horizontal movement modifies time travel speed (0.2x to 3.0x)
+    const speedMultiplier = 0.2 + ((smoothMouseX / canvas.width) * 2.8);
+
+    // Progress time based on dynamic cursor calculations
+    executionTime += 0.5 * speedMultiplier;
 
     eegChannels.forEach(channel => {
         ctx.beginPath();
@@ -31,14 +63,20 @@ function animateEEGSignals() {
         const midY = canvas.height * channel.yBaseOffset;
 
         for (let xPosition = 0; xPosition < canvas.width; xPosition++) {
-            // Core oscillatory calculation combining primary trigonometric frequency with dynamic noise matrices
-            const structuralSine = Math.sin(xPosition * channel.freq + executionTime * channel.speed);
-            const randomNeuralNoise = Math.sin(xPosition * channel.noiseFreq - executionTime * channel.speed * 2.5) * 
+            // Core calculations modulated by interactive multi-channel tracking scales
+            const currentSpeed = channel.baseSpeed * speedMultiplier;
+            
+            const structuralSine = Math.sin(xPosition * channel.freq + executionTime);
+            const randomNeuralNoise = Math.sin(xPosition * channel.noiseFreq - executionTime * 2.5) * 
                                       Math.cos(xPosition * (channel.noiseFreq * 0.4) + executionTime * 0.01);
             
+            // Adjust calculations with the interactive modifiers
+            const currentAmp = channel.baseAmp * amplitudeMultiplier;
+            const currentNoiseAmp = channel.noiseAmp * amplitudeMultiplier;
+
             const finalCalculatedY = midY + 
-                (structuralSine * channel.baseAmp) + 
-                (randomNeuralNoise * channel.noiseAmp);
+                (structuralSine * currentAmp) + 
+                (randomNeuralNoise * currentNoiseAmp);
 
             if (xPosition === 0) {
                 ctx.moveTo(xPosition, finalCalculatedY);
@@ -78,17 +116,17 @@ TypewriterComponent.prototype.tick = function() {
     this.el.innerHTML = '<span class="wrap">' + this.txt + '</span>';
 
     const instance = this;
-    let executionDelay = 120 - Math.random() * 60; // Natural uneven keystroke velocity simulation
+    let executionDelay = 120 - Math.random() * 60;
 
     if (this.isDeleting) { executionDelay /= 2.5; }
 
     if (!this.isDeleting && this.txt === fullTargetText) {
-        executionDelay = this.period; // Pause at completion point
+        executionDelay = this.period;
         this.isDeleting = true;
     } else if (this.isDeleting && this.txt === "") {
         this.isDeleting = false;
         this.loopNum++;
-        executionDelay = 400; // Recalibration break before string changes
+        executionDelay = 400;
     }
 
     setTimeout(function() { instance.tick(); }, executionDelay);
