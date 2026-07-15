@@ -47,20 +47,22 @@ const eegChannels = [
     { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#94A3B8', noiseFreq: 0.15, noiseAmp: 3 }   // Channel 3: Muted Titanium Steel
 ];
 
-// Genomic double-helix presets (Metallic Silver / Platinum) — sits alongside the EEG channels
+// Genomic double-helix presets — thick ribbon backbones in metallic green, like a textbook model kit
 const dnaHelices = [
-    { xBaseOffset: 0.14, strandColor: '#E2E8F0', radius: 34, pitch: 0.028, speed: 0.010 },
-    { xBaseOffset: 0.88, strandColor: '#CBD5E1', radius: 26, pitch: 0.034, speed: 0.014 }
+    { xBaseOffset: 0.14, radius: 34, pitch: 0.028, speed: 0.010 },
+    { xBaseOffset: 0.88, radius: 26, pitch: 0.034, speed: 0.014 }
 ];
 
-// Base-pair colour bank — four metallic tones pulled straight from the site's own palette
-// (background obsidian, platinum body text, titanium secondary text, aqua accent) so every
-// rung reads as "on brand" rather than a generic ATGC red/green/blue/yellow scheme.
+// Metallic backbone ribbon — dark/bright/dark stops fake a curved, glossy cross-section
+const dnaStrandMetal = { dark: '#0F4C2E', mid: '#22C55E', bright: '#86EFAC' };
+
+// Classic four-base colour coding (A–T red/yellow, G–C blue/orange), each rendered as a
+// metallic gradient so it reads as a polished, faceted bead rather than a flat tint.
 const basePairPalette = [
-    { fill: '#22D3EE', glow: 'rgba(34, 211, 238, 0.55)' },   // Aqua accent — echoes the headings/links
-    { fill: '#E2E8F0', glow: 'rgba(226, 232, 240, 0.45)' },  // Platinum — echoes body text
-    { fill: '#94A3B8', glow: 'rgba(148, 163, 184, 0.40)' },  // Titanium — echoes secondary text
-    { fill: '#64748B', glow: 'rgba(100, 116, 139, 0.35)' }   // Deep slate metal — echoes the obsidian background family
+    [ { dark: '#7F1D1D', mid: '#EF4444', bright: '#FCA5A5' }, { dark: '#854D0E', mid: '#FACC15', bright: '#FEF08A' } ], // red / yellow
+    [ { dark: '#854D0E', mid: '#FACC15', bright: '#FEF08A' }, { dark: '#7F1D1D', mid: '#EF4444', bright: '#FCA5A5' } ], // yellow / red
+    [ { dark: '#1E3A8A', mid: '#3B82F6', bright: '#93C5FD' }, { dark: '#7C2D12', mid: '#F97316', bright: '#FDBA74' } ], // blue / orange
+    [ { dark: '#7C2D12', mid: '#F97316', bright: '#FDBA74' }, { dark: '#1E3A8A', mid: '#3B82F6', bright: '#93C5FD' } ]  // orange / blue
 ];
 
 let executionTime = 0;
@@ -138,7 +140,7 @@ function animateEEGSignals() {
 }
 animateEEGSignals();
 
-/* --- 1b. Genomic Double-Helix Rendering (Metallic Silver / Platinum) --- */
+/* --- 1b. Genomic Double-Helix Rendering (Metallic Green Ribbon + Red/Yellow/Blue/Orange Bases) --- */
 function drawDNAHelix(helix, amplitudeMultiplier) {
     const centerX = canvas.width * helix.xBaseOffset;
     const radius = helix.radius * (0.6 + amplitudeMultiplier * 0.35); // subtly reactive to cursor height
@@ -156,42 +158,75 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
         strandB.push({ x: xB, y });
     }
 
-    // Base-pair rungs connecting the two strands, each coloured from the metallic base-pair
-    // palette so the rungs read like distinct genomic bases rather than one flat tone.
-    ctx.lineWidth = 1.4;
+    // Base-pair rungs: each one split into two halves (like the reference model), every half
+    // rendered as its own dark→bright→dark metallic gradient so it reads as a glossy bead.
     for (let i = 0; i < strandA.length; i++) {
         const gap = Math.abs(strandA[i].x - strandB[i].x);
         if (gap > radius * 0.35) {
-            const base = basePairPalette[i % basePairPalette.length];
+            const [baseLeft, baseRight] = basePairPalette[i % basePairPalette.length];
+            const midX = (strandA[i].x + strandB[i].x) / 2;
+            const midY = (strandA[i].y + strandB[i].y) / 2;
+
+            ctx.lineWidth = 3.2;
+            ctx.lineCap = 'round';
 
             ctx.beginPath();
-            ctx.strokeStyle = base.fill;
+            ctx.strokeStyle = metallicGradient(strandA[i].x, strandA[i].y, midX, midY, baseLeft);
             ctx.moveTo(strandA[i].x, strandA[i].y);
+            ctx.lineTo(midX, midY);
+            ctx.stroke();
+
+            ctx.beginPath();
+            ctx.strokeStyle = metallicGradient(midX, midY, strandB[i].x, strandB[i].y, baseRight);
+            ctx.moveTo(midX, midY);
             ctx.lineTo(strandB[i].x, strandB[i].y);
             ctx.stroke();
 
-            // Small glowing nodes at each end mark the base attaching to its backbone
-            ctx.fillStyle = base.glow;
+            // Bright glossy highlight dot at the seam where the two bases meet
+            ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
             ctx.beginPath();
-            ctx.arc(strandA[i].x, strandA[i].y, 2.2, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.beginPath();
-            ctx.arc(strandB[i].x, strandB[i].y, 2.2, 0, Math.PI * 2);
+            ctx.arc(midX, midY, 1.4, 0, Math.PI * 2);
             ctx.fill();
         }
     }
 
-    // The two backbone strands themselves
-    [strandA, strandB].forEach((strand, idx) => {
+    // The two backbone ribbon strands, each a metallic green with a repeating dark/bright
+    // sheen down their length so the twist reads as a curved, glossy ribbon
+    ctx.lineCap = 'round';
+    [strandA, strandB].forEach((strand) => {
         ctx.beginPath();
-        ctx.lineWidth = 2.2;
-        ctx.strokeStyle = helix.strandColor;
+        ctx.lineWidth = 7;
+        ctx.strokeStyle = metallicRibbonGradient(0, canvas.height, dnaStrandMetal);
         strand.forEach((point, i) => {
             if (i === 0) ctx.moveTo(point.x, point.y);
             else ctx.lineTo(point.x, point.y);
         });
         ctx.stroke();
     });
+}
+
+// Short dark→bright→dark gradient along a single segment — fakes a curved, glossy cross-section
+function metallicGradient(x0, y0, x1, y1, tone) {
+    const g = ctx.createLinearGradient(x0, y0, x1, y1);
+    g.addColorStop(0, tone.dark);
+    g.addColorStop(0.55, tone.bright);
+    g.addColorStop(1, tone.mid);
+    return g;
+}
+
+// Repeating dark/mid/bright bands down the full ribbon length — fakes a twisting metallic sheen
+function metallicRibbonGradient(y0, y1, tone) {
+    const g = ctx.createLinearGradient(0, y0, 0, y1);
+    const cycles = 7;
+    const stopsPerCycle = 3;
+    const totalStops = cycles * stopsPerCycle;
+    for (let i = 0; i <= totalStops; i++) {
+        const t = i / totalStops;
+        const cyclePos = i % stopsPerCycle;
+        const color = cyclePos === 0 ? tone.dark : cyclePos === 1 ? tone.bright : tone.mid;
+        g.addColorStop(Math.min(t, 1), color);
+    }
+    return g;
 }
 
 
