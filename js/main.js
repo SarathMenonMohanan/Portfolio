@@ -49,8 +49,18 @@ const eegChannels = [
 
 // Genomic double-helix presets (Metallic Silver / Platinum) — sits alongside the EEG channels
 const dnaHelices = [
-    { xBaseOffset: 0.14, strandColor: '#E2E8F0', rungColor: 'rgba(203, 213, 225, 0.35)', radius: 34, pitch: 0.028, speed: 0.010 },
-    { xBaseOffset: 0.88, strandColor: '#CBD5E1', rungColor: 'rgba(148, 163, 184, 0.30)', radius: 26, pitch: 0.034, speed: 0.014 }
+    { xBaseOffset: 0.14, strandColor: '#E2E8F0', radius: 34, pitch: 0.028, speed: 0.010 },
+    { xBaseOffset: 0.88, strandColor: '#CBD5E1', radius: 26, pitch: 0.034, speed: 0.014 }
+];
+
+// Base-pair colour bank — four metallic tones pulled straight from the site's own palette
+// (background obsidian, platinum body text, titanium secondary text, aqua accent) so every
+// rung reads as "on brand" rather than a generic ATGC red/green/blue/yellow scheme.
+const basePairPalette = [
+    { fill: '#22D3EE', glow: 'rgba(34, 211, 238, 0.55)' },   // Aqua accent — echoes the headings/links
+    { fill: '#E2E8F0', glow: 'rgba(226, 232, 240, 0.45)' },  // Platinum — echoes body text
+    { fill: '#94A3B8', glow: 'rgba(148, 163, 184, 0.40)' },  // Titanium — echoes secondary text
+    { fill: '#64748B', glow: 'rgba(100, 116, 139, 0.35)' }   // Deep slate metal — echoes the obsidian background family
 ];
 
 let executionTime = 0;
@@ -146,16 +156,28 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
         strandB.push({ x: xB, y });
     }
 
-    // Base-pair rungs connecting the two strands, only drawn when strands are far enough apart to read clearly
-    ctx.lineWidth = 1.2;
-    ctx.strokeStyle = helix.rungColor;
+    // Base-pair rungs connecting the two strands, each coloured from the metallic base-pair
+    // palette so the rungs read like distinct genomic bases rather than one flat tone.
+    ctx.lineWidth = 1.4;
     for (let i = 0; i < strandA.length; i++) {
         const gap = Math.abs(strandA[i].x - strandB[i].x);
         if (gap > radius * 0.35) {
+            const base = basePairPalette[i % basePairPalette.length];
+
             ctx.beginPath();
+            ctx.strokeStyle = base.fill;
             ctx.moveTo(strandA[i].x, strandA[i].y);
             ctx.lineTo(strandB[i].x, strandB[i].y);
             ctx.stroke();
+
+            // Small glowing nodes at each end mark the base attaching to its backbone
+            ctx.fillStyle = base.glow;
+            ctx.beginPath();
+            ctx.arc(strandA[i].x, strandA[i].y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.beginPath();
+            ctx.arc(strandB[i].x, strandB[i].y, 2.2, 0, Math.PI * 2);
+            ctx.fill();
         }
     }
 
