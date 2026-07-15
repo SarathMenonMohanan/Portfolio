@@ -1,4 +1,15 @@
 /* --- Core Styling & Palette --- */
+:root {
+    /* Electric Cyberpunk Aqua & Metallic Silver Theme */
+    --accent: #22D3EE;              /* Electric aqua */
+    --accent-soft: #67E8F9;         /* Lighter aqua for hover states */
+    --accent-glow: rgba(34, 211, 238, 0.25);
+    --accent-tint: rgba(34, 211, 238, 0.1);
+    --metal-bright: #E2E8F0;        /* Bright platinum/silver */
+    --metal-mid: #CBD5E1;           /* Mid silver */
+    --metal-dim: #94A3B8;           /* Titanium steel */
+}
+
 * {
     box-sizing: border-box;
     margin: 0;
@@ -56,7 +67,7 @@ nav a {
     transition: color 0.3s;
 }
 nav a:hover {
-    color: #FBBF24; /* Amber Gold hover state */
+    color: var(--accent); /* Electric aqua hover state */
 }
 
 /* --- Layout Containers --- */
@@ -77,7 +88,7 @@ section {
     color: #F8FAFC;
     margin-bottom: 40px;
     font-family: 'Fira Code', monospace;
-    border-bottom: 2px solid #FBBF24; /* Gold accent underline */
+    border-bottom: 2px solid var(--accent); /* Aqua accent underline */
     padding-bottom: 8px;
     align-self: flex-start;
 }
@@ -91,8 +102,8 @@ section {
     width: 140px;
     height: 140px;
     border-radius: 50%;
-    border: 3px solid #FBBF24; /* Metallic gold frame */
-    box-shadow: 0 0 25px rgba(251, 191, 36, 0.25);
+    border: 3px solid var(--accent); /* Electric aqua frame */
+    box-shadow: 0 0 25px var(--accent-glow);
     margin-bottom: 20px;
     object-fit: cover;
 }
@@ -108,8 +119,8 @@ h2 {
     color: #94A3B8;
 }
 .text-switcher > .wrap {
-    border-right: 0.08em solid #FBBF24; /* Cyberpunk gold cursor */
-    color: #FBBF24;                     /* Gold typed string highlight */
+    border-right: 0.08em solid var(--accent); /* Cyberpunk aqua cursor */
+    color: var(--accent);                     /* Aqua typed string highlight */
     font-weight: 500;
 }
 
@@ -130,10 +141,10 @@ h2 {
 }
 .card:hover {
     transform: translateY(-5px);
-    border-color: #FBBF24; /* Interactive gold card highlighting */
+    border-color: var(--accent); /* Interactive aqua card highlighting */
 }
 .card h3 {
-    color: #FBBF24; /* Gold title typography */
+    color: var(--accent); /* Aqua title typography */
     font-family: 'Fira Code', monospace;
     margin-bottom: 12px;
     font-size: 1.2rem;
@@ -149,12 +160,45 @@ h2 {
 }
 .tag {
     display: inline-block;
-    background: rgba(251, 191, 36, 0.1);
-    color: #FBBF24;
+    background: var(--accent-tint);
+    color: var(--accent);
     padding: 2px 8px;
     border-radius: 4px;
     font-size: 0.8rem;
     font-family: 'Fira Code', monospace;
     margin-top: 15px;
     margin-right: 5px;
+}
+
+/* --- Scroll Reveal: elements travel in from the edges to the middle --- */
+.reveal {
+    opacity: 0;
+    transition: opacity 0.9s cubic-bezier(0.19, 1, 0.22, 1),
+                transform 0.9s cubic-bezier(0.19, 1, 0.22, 1);
+    will-change: transform, opacity;
+}
+.reveal-left {
+    transform: translateX(-140px);
+}
+.reveal-right {
+    transform: translateX(140px);
+}
+.reveal-center {
+    transform: translateY(50px) scale(0.94);
+}
+.reveal.active {
+    opacity: 1;
+    transform: translateX(0) translateY(0) scale(1);
+}
+
+/* Respect users who prefer reduced motion */
+@media (prefers-reduced-motion: reduce) {
+    .reveal,
+    .reveal-left,
+    .reveal-right,
+    .reveal-center {
+        transition: none !important;
+        transform: none !important;
+        opacity: 1 !important;
+    }
 }
