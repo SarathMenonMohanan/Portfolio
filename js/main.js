@@ -40,11 +40,17 @@ document.addEventListener('click', (e) => {
     clickSpikeAmplitude = 120; // Set starting voltage intensity peak for the pulse spike
 });
 
-// Mathematical wave presets mimicking multi-channel neural streams (Metallic Gold & Silver)
+// Mathematical wave presets mimicking multi-channel neural streams (Electric Aqua & Metallic Silver)
 const eegChannels = [
-    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#FBBF24', noiseFreq: 0.04, noiseAmp: 6 },  // Channel 1: Electric Amber Gold
+    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#22D3EE', noiseFreq: 0.04, noiseAmp: 6 },  // Channel 1: Electric Aqua
     { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, baseSpeed: 0.07, color: '#CBD5E1', noiseFreq: 0.08, noiseAmp: 4 },  // Channel 2: Bright Metallic Silver
     { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#94A3B8', noiseFreq: 0.15, noiseAmp: 3 }   // Channel 3: Muted Titanium Steel
+];
+
+// Genomic double-helix presets (Metallic Silver / Platinum) — sits alongside the EEG channels
+const dnaHelices = [
+    { xBaseOffset: 0.14, strandColor: '#E2E8F0', rungColor: 'rgba(203, 213, 225, 0.35)', radius: 34, pitch: 0.028, speed: 0.010 },
+    { xBaseOffset: 0.88, strandColor: '#CBD5E1', rungColor: 'rgba(148, 163, 184, 0.30)', radius: 26, pitch: 0.034, speed: 0.014 }
 ];
 
 let executionTime = 0;
@@ -115,9 +121,56 @@ function animateEEGSignals() {
         ctx.stroke();
     });
 
+    // Draw the genomic double-helix strands, vertically climbing each side of the viewport
+    dnaHelices.forEach(helix => drawDNAHelix(helix, amplitudeMultiplier));
+
     animationFrameId = requestAnimationFrame(animateEEGSignals);
 }
 animateEEGSignals();
+
+/* --- 1b. Genomic Double-Helix Rendering (Metallic Silver / Platinum) --- */
+function drawDNAHelix(helix, amplitudeMultiplier) {
+    const centerX = canvas.width * helix.xBaseOffset;
+    const radius = helix.radius * (0.6 + amplitudeMultiplier * 0.35); // subtly reactive to cursor height
+    const step = 6; // vertical resolution between rungs, in pixels
+
+    // Two sine-based strands, phase-shifted by PI to form the classic double-helix twist
+    const strandA = [];
+    const strandB = [];
+
+    for (let y = -20; y < canvas.height + 20; y += step) {
+        const phase = y * helix.pitch + executionTime * helix.speed;
+        const xA = centerX + Math.sin(phase) * radius;
+        const xB = centerX + Math.sin(phase + Math.PI) * radius;
+        strandA.push({ x: xA, y });
+        strandB.push({ x: xB, y });
+    }
+
+    // Base-pair rungs connecting the two strands, only drawn when strands are far enough apart to read clearly
+    ctx.lineWidth = 1.2;
+    ctx.strokeStyle = helix.rungColor;
+    for (let i = 0; i < strandA.length; i++) {
+        const gap = Math.abs(strandA[i].x - strandB[i].x);
+        if (gap > radius * 0.35) {
+            ctx.beginPath();
+            ctx.moveTo(strandA[i].x, strandA[i].y);
+            ctx.lineTo(strandB[i].x, strandB[i].y);
+            ctx.stroke();
+        }
+    }
+
+    // The two backbone strands themselves
+    [strandA, strandB].forEach((strand, idx) => {
+        ctx.beginPath();
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = helix.strandColor;
+        strand.forEach((point, i) => {
+            if (i === 0) ctx.moveTo(point.x, point.y);
+            else ctx.lineTo(point.x, point.y);
+        });
+        ctx.stroke();
+    });
+}
 
 
 /* --- 2. Asynchronous Auto-Typewriter Processing Logic --- */
@@ -169,4 +222,23 @@ window.addEventListener('DOMContentLoaded', () => {
             new TypewriterComponent(targets[i], JSON.parse(rotationContent), pauseTime);
         }
     }
+});
+
+/* --- 3. Scroll-Triggered Reveal: content converges from the edges to the middle --- */
+window.addEventListener('DOMContentLoaded', () => {
+    const revealEls = document.querySelectorAll('.reveal');
+
+    const revealObserver = new IntersectionObserver((entries) => {
+        entries.forEach(entry => {
+            if (entry.isIntersecting) {
+                entry.target.classList.add('active');
+                revealObserver.unobserve(entry.target); // Reveal once, keep it settled afterwards
+            }
+        });
+    }, {
+        threshold: 0.15,
+        rootMargin: '0px 0px -60px 0px'
+    });
+
+    revealEls.forEach(el => revealObserver.observe(el));
 });
