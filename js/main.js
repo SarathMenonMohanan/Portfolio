@@ -42,7 +42,7 @@ document.addEventListener('click', (e) => {
 
 // Mathematical wave presets mimicking multi-channel neural streams (Electric Aqua & Metallic Silver)
 const eegChannels = [
-    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#22D3EE', noiseFreq: 0.04, noiseAmp: 6 },  // Channel 1: Electric Aqua
+    { yBaseOffset: 0.25, baseAmp: 25, freq: 0.008, baseSpeed: 0.04, color: '#00E5C8', noiseFreq: 0.04, noiseAmp: 6 },  // Channel 1: Electric Aqua/Teal
     { yBaseOffset: 0.50, baseAmp: 15, freq: 0.018, baseSpeed: 0.07, color: '#CBD5E1', noiseFreq: 0.08, noiseAmp: 4 },  // Channel 2: Bright Metallic Silver
     { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#94A3B8', noiseFreq: 0.15, noiseAmp: 3 }   // Channel 3: Muted Titanium Steel
 ];
@@ -167,7 +167,7 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
             const midX = (strandA[i].x + strandB[i].x) / 2;
             const midY = (strandA[i].y + strandB[i].y) / 2;
 
-            ctx.lineWidth = 3.2;
+            ctx.lineWidth = 1.5;
             ctx.lineCap = 'round';
 
             ctx.beginPath();
@@ -185,7 +185,7 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
             // Bright glossy highlight dot at the seam where the two bases meet
             ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
             ctx.beginPath();
-            ctx.arc(midX, midY, 1.4, 0, Math.PI * 2);
+            ctx.arc(midX, midY, 1, 0, Math.PI * 2);
             ctx.fill();
         }
     }
@@ -251,7 +251,7 @@ TypewriterComponent.prototype.tick = function() {
         this.txt = fullTargetText.substring(0, this.txt.length + 1);
     }
 
-    this.el.innerHTML = '<span class="wrap">' + this.txt + '</span>';
+    this.el.innerHTML = '<span class="wrap-cursor">' + this.txt + '</span>';
 
     const instance = this;
     let executionDelay = 120 - Math.random() * 60;
