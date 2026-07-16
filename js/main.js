@@ -47,14 +47,23 @@ const eegChannels = [
     { yBaseOffset: 0.75, baseAmp: 8,  freq: 0.035, baseSpeed: 0.12, color: '#94A3B8', noiseFreq: 0.15, noiseAmp: 3 }   // Channel 3: Muted Titanium Steel
 ];
 
-// Genomic double-helix presets — thick ribbon backbones in metallic green, like a textbook model kit
-const dnaHelices = [
-    { xBaseOffset: 0.14, radius: 34, pitch: 0.028, speed: 0.010 },
-    { xBaseOffset: 0.88, radius: 26, pitch: 0.034, speed: 0.014 }
+// Genomic elements are scattered around the viewport rather than run edge-to-edge, so the
+// background reads as loose specimens (a helix segment here, a chromosome there) instead of
+// one continuous strand. Positions are ratios of canvas width/height so they stay put on resize.
+const genomicElements = [
+    { type: 'helix',      xRatio: 0.10, yRatio: 0.16, length: 240, radius: 30, pitch: 0.030, speed: 0.011, driftPhase: 0.4 },
+    { type: 'chromosome', xRatio: 0.90, yRatio: 0.12, size: 68,  rotation: 0.35,  driftPhase: 1.1 },
+    { type: 'helix',      xRatio: 0.90, yRatio: 0.50, length: 210, radius: 26, pitch: 0.034, speed: 0.014, driftPhase: 2.2 },
+    { type: 'chromosome', xRatio: 0.08, yRatio: 0.58, size: 58,  rotation: -0.45, driftPhase: 3.0 },
+    { type: 'helix',      xRatio: 0.14, yRatio: 0.86, length: 200, radius: 24, pitch: 0.032, speed: 0.012, driftPhase: 4.6 },
+    { type: 'chromosome', xRatio: 0.86, yRatio: 0.82, size: 50,  rotation: 0.6,   driftPhase: 5.3 }
 ];
 
 // Metallic backbone ribbon — dark/bright/dark stops fake a curved, glossy cross-section
 const dnaStrandMetal = { dark: '#0F4C2E', mid: '#22C55E', bright: '#86EFAC' };
+
+// Metallic silver/platinum tone used for the free-floating chromosome shapes
+const chromosomeMetal = { dark: '#334155', mid: '#94A3B8', bright: '#F1F5F9' };
 
 // Classic four-base colour coding (A–T red/yellow, G–C blue/orange), each rendered as a
 // metallic gradient so it reads as a polished, faceted bead rather than a flat tint.
@@ -133,33 +142,52 @@ function animateEEGSignals() {
         ctx.stroke();
     });
 
-    // Draw the genomic double-helix strands, vertically climbing each side of the viewport
-    dnaHelices.forEach(helix => drawDNAHelix(helix, amplitudeMultiplier));
+    // Draw the scattered genomic specimens — short helix segments and free-floating chromosomes
+    genomicElements.forEach(el => {
+        if (el.type === 'helix') {
+            drawDNAHelixSegment(el, amplitudeMultiplier);
+        } else if (el.type === 'chromosome') {
+            drawChromosome(el);
+        }
+    });
 
     animationFrameId = requestAnimationFrame(animateEEGSignals);
 }
 animateEEGSignals();
 
-/* --- 1b. Genomic Double-Helix Rendering (Metallic Green Ribbon + Red/Yellow/Blue/Orange Bases) --- */
-function drawDNAHelix(helix, amplitudeMultiplier) {
-    const centerX = canvas.width * helix.xBaseOffset;
-    const radius = helix.radius * (0.6 + amplitudeMultiplier * 0.35); // subtly reactive to cursor height
-    const step = 6; // vertical resolution between rungs, in pixels
+/* --- 1b. Genomic Specimens: short floating helix segments + chromosome shapes --- */
 
-    // Two sine-based strands, phase-shifted by PI to form the classic double-helix twist
+// Smoothstep-based fade so a segment's opacity eases in/out near its own top and bottom edges,
+// rather than cutting off hard — this is what makes it read as a "specimen" instead of a beam
+// that happens to be clipped by the screen.
+function edgeFade(t) {
+    const smooth = (edge0, edge1, x) => {
+        const c = Math.min(Math.max((x - edge0) / (edge1 - edge0), 0), 1);
+        return c * c * (3 - 2 * c);
+    };
+    return smooth(0, 0.14, t) * (1 - smooth(0.86, 1, t));
+}
+
+function drawDNAHelixSegment(helix, amplitudeMultiplier) {
+    const driftX = Math.sin(executionTime * 0.006 + helix.driftPhase) * 14;
+    const driftY = Math.cos(executionTime * 0.004 + helix.driftPhase) * 10;
+    const centerX = canvas.width * helix.xRatio + driftX;
+    const yStart = canvas.height * helix.yRatio - helix.length / 2 + driftY;
+    const yEnd = yStart + helix.length;
+    const radius = helix.radius * (0.7 + amplitudeMultiplier * 0.25);
+    const step = 6;
+
     const strandA = [];
     const strandB = [];
-
-    for (let y = -20; y < canvas.height + 20; y += step) {
+    for (let y = yStart; y <= yEnd; y += step) {
         const phase = y * helix.pitch + executionTime * helix.speed;
-        const xA = centerX + Math.sin(phase) * radius;
-        const xB = centerX + Math.sin(phase + Math.PI) * radius;
-        strandA.push({ x: xA, y });
-        strandB.push({ x: xB, y });
+        const t = (y - yStart) / helix.length;
+        const fade = edgeFade(t);
+        strandA.push({ x: centerX + Math.sin(phase) * radius, y, fade });
+        strandB.push({ x: centerX + Math.sin(phase + Math.PI) * radius, y, fade });
     }
 
-    // Base-pair rungs: each one split into two halves (like the reference model), every half
-    // rendered as its own dark→bright→dark metallic gradient so it reads as a glossy bead.
+    // Base-pair rungs, each split into two metallic-gradient halves, fading with the segment edges
     for (let i = 0; i < strandA.length; i++) {
         const gap = Math.abs(strandA[i].x - strandB[i].x);
         if (gap > radius * 0.35) {
@@ -167,6 +195,7 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
             const midX = (strandA[i].x + strandB[i].x) / 2;
             const midY = (strandA[i].y + strandB[i].y) / 2;
 
+            ctx.globalAlpha = strandA[i].fade;
             ctx.lineWidth = 1.5;
             ctx.lineCap = 'round';
 
@@ -182,27 +211,63 @@ function drawDNAHelix(helix, amplitudeMultiplier) {
             ctx.lineTo(strandB[i].x, strandB[i].y);
             ctx.stroke();
 
-            // Bright glossy highlight dot at the seam where the two bases meet
             ctx.fillStyle = 'rgba(255, 255, 255, 0.55)';
             ctx.beginPath();
             ctx.arc(midX, midY, 1, 0, Math.PI * 2);
             ctx.fill();
+            ctx.globalAlpha = 1;
         }
     }
 
-    // The two backbone ribbon strands, each a metallic green with a repeating dark/bright
-    // sheen down their length so the twist reads as a curved, glossy ribbon
+    // Backbone ribbon strands — drawn point-to-point so each tiny stroke can carry its own fade
     ctx.lineCap = 'round';
     [strandA, strandB].forEach((strand) => {
+        for (let i = 1; i < strand.length; i++) {
+            ctx.globalAlpha = Math.min(strand[i - 1].fade, strand[i].fade);
+            ctx.beginPath();
+            ctx.lineWidth = 7;
+            ctx.strokeStyle = metallicGradient(strand[i - 1].x, strand[i - 1].y, strand[i].x, strand[i].y, dnaStrandMetal);
+            ctx.moveTo(strand[i - 1].x, strand[i - 1].y);
+            ctx.lineTo(strand[i].x, strand[i].y);
+            ctx.stroke();
+        }
+    });
+    ctx.globalAlpha = 1;
+}
+
+// A free-floating chromosome silhouette: two crossing chromatid arms pinched at a centromere,
+// like a simplified karyotype icon, in brushed metallic silver/platinum.
+function drawChromosome(chromo) {
+    const driftX = Math.sin(executionTime * 0.005 + chromo.driftPhase) * 10;
+    const driftY = Math.cos(executionTime * 0.005 + chromo.driftPhase) * 8;
+    const wobble = Math.sin(executionTime * 0.006 + chromo.driftPhase) * 0.06;
+
+    const cx = canvas.width * chromo.xRatio + driftX;
+    const cy = canvas.height * chromo.yRatio + driftY;
+    const armLen = chromo.size * 0.55;
+    const thickness = chromo.size * 0.16;
+
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(chromo.rotation + wobble);
+    ctx.lineCap = 'round';
+
+    [1, -1].forEach((dir) => {
         ctx.beginPath();
-        ctx.lineWidth = 7;
-        ctx.strokeStyle = metallicRibbonGradient(0, canvas.height, dnaStrandMetal);
-        strand.forEach((point, i) => {
-            if (i === 0) ctx.moveTo(point.x, point.y);
-            else ctx.lineTo(point.x, point.y);
-        });
+        ctx.lineWidth = thickness;
+        ctx.strokeStyle = metallicGradient(-armLen, 0, armLen, 0, chromosomeMetal);
+        ctx.moveTo(-armLen, dir * armLen * 0.85);
+        ctx.quadraticCurveTo(0, dir * thickness * 0.4, armLen, -dir * armLen * 0.85);
         ctx.stroke();
     });
+
+    // Centromere pinch at the crossing point
+    ctx.beginPath();
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.55)';
+    ctx.ellipse(0, 0, thickness * 0.85, thickness * 0.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.restore();
 }
 
 // Short dark→bright→dark gradient along a single segment — fakes a curved, glossy cross-section
@@ -211,21 +276,6 @@ function metallicGradient(x0, y0, x1, y1, tone) {
     g.addColorStop(0, tone.dark);
     g.addColorStop(0.55, tone.bright);
     g.addColorStop(1, tone.mid);
-    return g;
-}
-
-// Repeating dark/mid/bright bands down the full ribbon length — fakes a twisting metallic sheen
-function metallicRibbonGradient(y0, y1, tone) {
-    const g = ctx.createLinearGradient(0, y0, 0, y1);
-    const cycles = 7;
-    const stopsPerCycle = 3;
-    const totalStops = cycles * stopsPerCycle;
-    for (let i = 0; i <= totalStops; i++) {
-        const t = i / totalStops;
-        const cyclePos = i % stopsPerCycle;
-        const color = cyclePos === 0 ? tone.dark : cyclePos === 1 ? tone.bright : tone.mid;
-        g.addColorStop(Math.min(t, 1), color);
-    }
     return g;
 }
 
